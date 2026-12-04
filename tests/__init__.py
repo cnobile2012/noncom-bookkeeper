@@ -82,7 +82,9 @@ RUN_FLAG = {'TestBaseFunctions': False,
             'TestSearchDialog': False,
             'TestPanelFactory': False,
             'TestDatabase': False,
-            'TestMainFrame': False}
+            'TestMainFrame': False,
+            'TestShortCuts': False,
+            'TestFieldEdit': False}
 
 
 def check_flag(name):

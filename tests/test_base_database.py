@@ -13,7 +13,7 @@ import badidatetime
 from unittest.mock import patch
 
 from src.bases import find_dict
-from src.config import Settings, TomlCreatePanel
+from src.config import Settings, TomlPanelConfig, TomlCreatePanel
 from src.utilities import make_name, StoreObjects
 from src.base_database import BaseDatabase, adapt_tuple, convert_tuple
 from src.ledger_transaction import LedgerTransaction
@@ -29,6 +29,7 @@ class TestBaseDatabase(BaseAsyncTests):
 
     def __init__(self, name, *args, **kwargs):
         super().__init__(name, *args, **kwargs)
+        self._tpc = TomlPanelConfig()
         self._tcp = TomlCreatePanel()
 
     def setUp(self):
@@ -169,66 +170,177 @@ class TestBaseDatabase(BaseAsyncTests):
                 self.assertEqual(expected, result, msg.format(
                     expected, delete, result))
 
+    def _merge_change(self, config, panel_name, change_records):
+        orig_data = config[panel_name]['widgets']
+
+        for widget, change in change_records.items():
+            orig_data[widget] = change
+
+        self._tcp.panel_config = config
+
     #@unittest.skip("Temporarily skipped")
-    async def test_rename_fields(self):
+    async def test_add_added_fields(self):
         """
-        Test that the rename_fields method updates widget names in the DB
-        and the cache. We use the field name created with the
-        utilities.make_name() function from the widget name.
+        Test that the add_added_fields method adds the added field to
+        the cache and DB table.
         """
-        not_in_file = 'widget_04'
-        chg_data = {'widgets': {
-            'widget_04': ['StaticText', 'w_fg_color_1', {
-                'args': ['self', 'ID_ANY', 'Administration:'], 'min': [-1, -1],
-                'add': [0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT', 6],
-                'pos': [0], 'span': [1, 1], 'hidable': False,
-                'old_label': 'Administration:'}],
-            'widget_28': ['StaticText', 'w_fg_color_1', {
-                'args': ['self', 'ID_ANY',
-                        "Bahá'í Chair for World Peace - Reserved Fund:"],
-                'min': [-1, -1],
-                'add': [0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT', 6],
-                'pos': [0], 'span': [1, 1], 'hidden': True}],
-            'widget_29': ['TextCtrl', 'w_bg_color_1', 'w_fg_color_1', {
-                'args': ['self', 'ID_ANY', ''], 'style': 'TE_RIGHT',
-                'min': [-1, 26],
-                'add': [0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT | TOP', 6],
-                'pos': [1], 'span': [1, 1], 'financial': True,
-                'mandatory': False, 'hidden': True}]}}
-        widget = ['StaticText', 'w_fg_color_1', {
-            'args': ['self', 'ID_ANY', ''], 'min': [-1, -1],
-            'add': [0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT', 6], 'pos': [0],
-            'span': [1, 1], 'hidable': False, 'old_label': ''}]
+        config = copy.deepcopy(self._BGT_CHANGE_DATA)
+        current = self._BGT_CHANGE_DATA['budget']['widgets']
+        widget_81 = ['StaticText', 'w_fg_color_1', {
+            'args': ['self', 'ID_ANY', "New Test Fund:"], 'min': [-1, -1],
+            'add': [0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT', 6],
+            'pos': [0], 'span': [1, 1], 'added': True}]
+        widget_82 = ['TextCtrl', 'w_bg_color_1', 'w_fg_color_1', {
+            'args': ['self', 'ID_ANY', ''], 'style': 'TE_RIGHT',
+            'min': [120, 26],
+            'add': [0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT | TOP', 6],
+            'pos': [1], 'span': [1, 1], 'financial': True, 'mandatory': False,
+            'added': True}]
+        widgets = {'widget_81': widget_81, 'widget_82': widget_82}
 
         data = (
-            (None, 'budget', 'Administration:', 'Admin:'),
-            (None, 'budget', 'Regional Facilities Fund:', 'Facilities Fund:'),
-            (chg_data, 'budget', 'Admin:', 'Administration:'),
+            ('budget', 'New Test Fund:', widgets),
             )
-        msg = "Expected {}, found {}."
+        msg = "Expected '{}', found '{}'."
 
-        for change, panel_name, old_label, new_label in data:
-            inner_tbl = find_dict(widget)
-            inner_tbl['args'][2] = new_label
-            inner_tbl['old_label'] = old_label
-            self._tcp.current_panel = self._tcp.panel_config[
-                panel_name]['widgets']
-            w_key, list_ = self._tcp._find_label_in_panel(old_label)
-            self._tcp.current_panel[w_key] = widget
+        for panel_name, label, changes in data:
+            self._tcp.changes = changes
+            self._tcp.save_updated_panel(panel_name)
+            tf = self._tpc.is_valid
+            self.assertTrue(tf)
+            file_data = self.read_text_file(self.CHANGE_FILE_FULLPATH)
+            self._merge_change(config, panel_name, changes)
 
-            if change:
-                self._tcp.set_panel_chg_config(panel_name, change)
-                await self.db.rename_fields()
-                file_data = self.read_text_file(self.CHANGE_FILE_FULLPATH)
-                result = self.find_text(file_data, 'Noncommercial', 7,
-                                        not_in_file)
-                self.assertNotIn(not_in_file, result)
+            for widget, change in changes.items():
+                result = self.find_text(file_data, 'Noncommercial', 10, widget)
+                # Check that the change file does have the widget.
+                self.assertIn(widget, result, msg.format(widget, result))
+
+            self._tcp.current_panel = current
+            field_name = make_name(label)
+            fields = self.db.cache.fields
+            # First, check that the new field name is not in the cache.
+            self.assertNotIn(field_name, fields, msg.format(
+                field_name, fields))
+            error = await self.db.add_added_fields()
+            self.assertIsNone(error)
+            fields = self.db.cache.fields
+            # Second, check that is now in the cache.
+            self.assertIn(field_name, fields, msg.format(field_name, fields))
+
+    #@unittest.skip("Temporarily skipped")
+    def test_remove_unhidden_fields(self):
+        """
+        Test that the remove_unhidden_fields method removes hidden widgets
+        from the change file that were previously hidden.
+        """
+        config = copy.deepcopy(self._BGT_CHANGE_DATA)
+        current = self._BGT_CHANGE_DATA['budget']['widgets']
+        widget_81 = ['StaticText', 'w_fg_color_1', {
+            'args': ['self', 'ID_ANY', "New Test Fund:"], 'min': [-1, -1],
+            'add': [0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT', 6],
+            'pos': [0], 'span': [1, 1], 'added': True}]
+        widget_82 = ['TextCtrl', 'w_bg_color_1', 'w_fg_color_1', {
+            'args': ['self', 'ID_ANY', ''], 'style': 'TE_RIGHT',
+            'min': [120, 26],
+            'add': [0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT | TOP', 6],
+            'pos': [1], 'span': [1, 1], 'financial': True, 'mandatory': False,
+            'added': True}]
+        widgets = {'widget_81': widget_81, 'widget_82': widget_82}
+        changes = {'widgets': {}}
+
+        data = (
+            ('budget', 'widget_76', 'widget_77', True, None),
+            ('budget', 'widget_76', 'widget_77', False, None),
+            ('budget', 'widget_81', 'widget_82', False, widgets),
+            )
+        msg = "Expected '{}', found '{}'."
+
+        for panel_name, wdgt0, wdgt1, hide, added in data:
+            if added:
+                change0 = added[wdgt0]
+                change1 = added[wdgt1]
             else:
-                await self.db.rename_fields()
-                field_name = make_name(new_label)
-                self.assertIn(field_name, self.db.cache.budget_fields,
-                              msg.format(field_name,
-                                         self.db.cache.budget_fields))
+                change0 = config[panel_name]['widgets'][wdgt0]
+                change1 = config[panel_name]['widgets'][wdgt1]
+
+            change0[2]['hidden'] = hide
+            change1[3]['hidden'] = hide
+            changes['widgets'][wdgt0] = change0
+            changes['widgets'][wdgt1] = change1
+            # Create the change file.
+            self._tcp.changes = changes
+            self._tcp.save_updated_panel(panel_name)
+            tf = self._tpc.is_valid
+            self.assertTrue(tf)
+            self._merge_change(config, panel_name, changes['widgets'])
+            self._tcp.current_panel = current
+            self.db.remove_unhidden_fields()
+            file_data = self.read_text_file(self.CHANGE_FILE_FULLPATH)
+
+            for widget, change in changes.items():
+                result = self.find_text(file_data, 'Noncommercial', 10, widget)
+
+                if hide:
+                    self.assertIn(widget, result, msg.format(widget, result))
+                else:
+                    self.assertNotIn(widget, result, msg.format(
+                        widget, result))
+
+    #@unittest.skip("Temporarily skipped")
+    async def test_rename_remove_fields(self):
+        """
+        Test that the rename_remove_fields method updates widget names in
+        the DB and the cache. We use the field name created with the
+        utilities.make_name() function from the widget name. Also test that
+        a widget is removed from the change file if the new name is equal
+        to the original old name.
+        """
+        err_msg0 = ("The '{}' panel widget '{}' should have had a name "
+                    "change on label '{}'.")
+        config = copy.deepcopy(self._BGT_CHANGE_DATA)
+        current = self._BGT_CHANGE_DATA['budget']['widgets']
+        changes = {'widgets': {}}
+
+        data = (
+            ('budget', 'widget_15', 'Admin:', 'Administration:', False),
+            ('budget', 'widget_76', 'Facilities Fund:',
+             'Regional Facilities Fund:', False),
+            ('budget', 'widget_15', 'Administration:', 'Admin:', True),
+            )
+        msg = "Expected '{}', found '{}'."
+
+        for panel_name, widget, new_label, old_label, reverse in data:
+            change = config[panel_name]['widgets'][widget]
+            change[2]['args'][2] = new_label
+            change[2]['old_label'] = old_label
+
+            if not change[2].get('orig_label'):
+                change[2]['orig_label'] = old_label
+
+            # Create the change file.
+            changes['widgets'][widget] = change
+            self._tcp.changes = changes
+            self._tcp.save_updated_panel(panel_name)
+            tf = self._tpc.is_valid
+            self.assertTrue(tf)
+            # Setup for the tests below.
+            self._merge_change(config, panel_name, changes['widgets'])
+            self._tcp.current_panel = current
+            error = await self.db.rename_remove_fields()
+            self.assertIsNone(error)
+            field_name = make_name(new_label)
+            fields = self.db.cache.fields
+            self.assertIn(field_name, fields, msg.format(field_name, fields))
+            file_data = self.read_text_file(self.CHANGE_FILE_FULLPATH)
+            result = self.find_text(file_data, 'Noncommercial', 10, widget)
+
+            if reverse:
+                # Check that the change file does not have the widget.
+                self.assertNotIn(widget, result, msg.format(widget, result))
+            else:
+                # Check that the change file does have the widget.
+                self.assertIn(widget, result, msg.format(widget, result))
 
     #@unittest.skip("Temporarily skipped")
     async def test_populate_panels(self):
@@ -363,7 +475,7 @@ class TestBaseDatabase(BaseAsyncTests):
              err_msg0.format("cash_in_bank, ocs_holdings, "
                              "total_outstanding_bills_previous_year, "
                              "total_membership_beginning_of_year, "
-                             "monetary_contributions")),
+                             "budgeted_contributions")),
             ('budget', {}, self._BGT_DATA, True, len(self._BGT_DATA)),
             )
         msg = "Expexted '{}', found '{}'."

@@ -73,7 +73,7 @@ class DatabaseSchema:
         'administration', 'area_teaching_committee',
         "bahá'í_international_fund", 'cash_in_bank', "continental_bahá'í_fund",
         'education', 'end_of_month_cash_on_hand', 'locale_name',
-        'locality_prefix', 'locality_prefix_month', 'monetary_contributions',
+        'locality_prefix', 'locality_prefix_month', 'budgeted_contributions',
         'month', "national_bahá'í_fund", 'ocs_holdings', 'other_funds',
         'other_misc', 'outstanding_bills', 'participation', 'proclamation',
         "regional_bahá'í_center", "regional_bahá'í_fund", 'scolarships',

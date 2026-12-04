@@ -94,7 +94,11 @@ class MainFrame(wx.Frame, MenuBar):
         if not self.db.cache.has_cache:
             await self.db.cache.load()
 
-        await self.db.rename_fields()
+        error = await self.db.add_added_fields()
+        if error: self.statusbar_error = error
+        self.db.remove_unhidden_fields()
+        error = await self.db.rename_remove_fields()
+        if error: self.statusbar_error = error
         self._load_panels()
         await self.db.populate_panels()
 
@@ -111,7 +115,7 @@ class MainFrame(wx.Frame, MenuBar):
 
         self._timer = wx.Timer(self)
         self.Bind(wx.EVT_TIMER, self.on_timer_closure(), self._timer)
-        seconds = 1000*5  # = 5 seconds
+        seconds = 1000 * 5  # = 5 seconds
         self._log.info("Checking panel dirty flag every %s seconds.",
                        seconds/1000)
         self._timer.Start(seconds)

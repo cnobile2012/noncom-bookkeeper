@@ -36,6 +36,13 @@ maintainers = [
 ]
 license = {file = "LICEN[CS]E*"}
 dependencies = [
+  "wxPython",
+  "appdirs",
+  "tomlkit",
+  "aiosqlite",
+  "geopy",
+  "badidatetime",
+  "timezonefinder",
 ]
 requires-python = ">= 3.10"
 classifiers = [

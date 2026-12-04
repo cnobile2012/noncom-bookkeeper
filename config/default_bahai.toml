@@ -130,11 +130,11 @@ widget_09 = ['TextCtrl', 'w_bg_color_1', 'w_fg_color_1', {args=['self', 'ID_ANY'
 
 invisible_00 = ['invisible_row']
 
-widget_10 = ['StaticText', 'w_fg_color_1', {args=['self', 'ID_ANY', 'Budgeted Income'], font='font_14_bold', min=[-1, -1], add=[0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT | TOP', 6], pos=[0], span=[1, 2], hidable=false}]
+widget_10 = ['StaticText', 'w_fg_color_1', {args=['self', 'ID_ANY', 'Income'], font='font_14_bold', min=[-1, -1], add=[0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT | TOP', 6], pos=[0], span=[1, 2], hidable=false}]
 
 line_01 = ['StaticLine', 'w_bg_color_3', {args=['self', 'ID_ANY'], add=[0, 'EXPAND', 0], pos=[0], span=[1, 2]}]
 
-widget_11 = ['StaticText', 'w_fg_color_1', {args=['self', 'ID_ANY', 'Monetary Contributions:'], min=[-1, -1], add=[0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT', 6], pos=[0], span=[1, 1], hidable=false}]
+widget_11 = ['StaticText', 'w_fg_color_1', {args=['self', 'ID_ANY', 'Budgeted Contributions:'], min=[-1, -1], add=[0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT', 6], pos=[0], span=[1, 1], hidable=false}]
 widget_12 = ['TextCtrl', 'w_bg_color_1', 'w_fg_color_1', {args=['self', 'ID_ANY', ''], style='TE_RIGHT', min=[120, 26], add=[0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT | TOP', 6], pos=[1], span=[1, 1], financial=true, mandatory=true}]
 
 invisible_01 = ['invisible_row']

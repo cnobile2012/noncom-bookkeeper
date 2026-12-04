@@ -148,13 +148,13 @@ class TestDatabase(BaseAsyncTests):
     # @unittest.skip("Temporarily skipped")
     # def test_select_fiscal_year_balances(self):
     #     """
-    #     Test that the select_fiscal_year_balances method 
+    #     Test that the select_fiscal_year_balances method
     #     """
 
     # @unittest.skip("Temporarily skipped")
     # def test_insert_fiscal_year_balances(self):
     #     """
-    #     Test that the insert_fiscal_year_balances method 
+    #     Test that the insert_fiscal_year_balances method
     #     """
 
     #@unittest.skip("Temporarily skipped")
@@ -239,7 +239,7 @@ class TestDatabase(BaseAsyncTests):
                    (26, 'international_endowment_fund'),
                    (27, 'international_temples_fund'),
                    (28, 'legal_defense_for_the_refugees_in_turkey'),
-                   (29, 'monetary_contributions'), (30, 'national_baháí_fund'),
+                   (29, 'budgeted_contributions'), (30, 'national_baháí_fund'),
                    (31, 'national_house_of_worship_canada'),
                    (32, 'online_contribution_service_holdings'),
                    (33, 'persian_baháí_media_service_fund_payam_e_doost'),

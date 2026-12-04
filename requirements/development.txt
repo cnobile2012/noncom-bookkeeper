@@ -11,6 +11,8 @@ hatch
 hatchling
 testfixtures
 twine
+PyInstaller
+pyinstaller-hooks-contrib
 
 Sphinx
 sphinx_rtd_theme

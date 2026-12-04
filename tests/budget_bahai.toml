@@ -15,6 +15,6 @@
 #
 
 [budget.widgets]
-widget_04 = ['StaticText', 'w_fg_color_1', {args = ['self', 'ID_ANY', "Online Contribution Service Holdings:"], min = [-1, -1], add = [0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT', 6], pos = [0], span = [1, 1], hidable = false, old_label = 'OCS Holdings:'}]
+widget_04 = ['StaticText', 'w_fg_color_1', {args = ['self', 'ID_ANY', "Online Contribution Service Holdings:"], min = [-1, -1], add = [0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT', 6], pos = [0], span = [1, 1], hidable = false, old_label = 'OCS Holdings:', orig_label = 'OCS Holdings:'}]
 widget_28 = ['StaticText', 'w_fg_color_1', {args = ['self', 'ID_ANY', "Bahá'í Chair for World Peace - Reserved Fund:"], min = [-1, -1], add = [0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT', 6], pos = [0], span = [1, 1], hidden = true}]
 widget_29 = ['TextCtrl', 'w_bg_color_1', 'w_fg_color_1', {args = ['self', 'ID_ANY', ''], style = 'TE_RIGHT', min = [-1, 26], add = [0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT | TOP', 6], pos = [1], span = [1, 1], financial = true, mandatory = false, hidden = true}]

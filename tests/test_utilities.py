@@ -8,7 +8,7 @@ import os
 import unittest
 import wx
 
-from . import check_flag, log
+from . import log, check_flag, patchers
 from src.utilities import (Borg, StoreObjects, GridBagSizer,
                            ConfirmationDialog, _ClickPosition, EventStaticText)
 
@@ -283,11 +283,17 @@ class TestGridBagSizer(BaseTests):
             self.assertEqual(expected_color, found_color, msg)
 
 
-class TestConfirmationDialog(unittest.TestCase):
+#class TestConfirmationDialog(unittest.TestCase):
+class TestConfirmationDialog(BaseAsyncTests):
 
     def __init__(self, name):
         super().__init__(name)
         self.frame = None
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        patchers(cls)
 
     def setUp(self):
         check_flag(self.__class__.__name__)
@@ -296,11 +302,6 @@ class TestConfirmationDialog(unittest.TestCase):
         if self.frame: self.frame.Destroy()
 
     def setup_config_dialog(self, msg, cap, *, bg_color=None, fg_color=None):
-        app = wx.GetApp()
-
-        if app is None:
-            app = wx.App(False)
-
         self.frame = wx.Frame(None)
         cd = ConfirmationDialog(self.frame, msg, cap, bg_color=bg_color,
                                 fg_color=fg_color)

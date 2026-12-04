@@ -356,53 +356,134 @@ class BaseDatabase(PopulateCollect, Settings):
     #
     # Initialization methods
     #
-    async def rename_fields(self) -> None:
+    async def add_added_fields(self) -> None:
         """
-        Rename a field in the DB and cache. We expect the field name created
-        with the utilities.make_name() function from the widget name.
+        Add the added fields to the field_type table and cache.
+
+        .. note::
+
+           The panel_meta_data property returns
+           [['Budget', 'budget', True, 8], ... ]
+        """
+        error = None
+        config = self._tcp.panel_config
+        p_names = [panel[1] for panel in self._tcp.panel_meta_data if panel[2]]
+
+        for panel_name in p_names:
+            for widget, values in config[panel_name]['widgets'].items():
+                inner = find_dict(values)
+                if 'args' not in inner or len(inner['args']) < 3: continue
+                label = inner['args'][2]
+                field = make_name(label)
+
+                if inner.get('added') and field not in self.cache.fields:
+                    data = {'data': [field,]}
+                    rc = await self.cache.insert(self._T_FIELD_TYPE, data)
+
+                    if rc == 0:
+                        error = (f"The '{panel_name}' panel widget '{widget}' "
+                                "should have had a new field added with "
+                                f"label '{label}'.")
+                        self._log.error(error)
+
+        return error
+
+    def remove_unhidden_fields(self) -> None:
+        """
+        Remove from the change file hidden fields that since been unhidden
+        and added field that have now been hidden.
+
+        *** TODO *** Curenetly there is no way to unhide a hidden field,
+                     but this functionality does need to be added to the
+                     FieldEdit panel.
         """
         config = self._tcp.panel_config
-        panels = config.get('meta', {}).get('panels')
-        p_names = [panel[1] for panel in panels if panel[2]]
+        p_names = [panel[1] for panel in self._tcp.panel_meta_data if panel[2]]
         rm_chg_wdgts = {}
 
         for panel_name in p_names:
             for widget, values in config[panel_name]['widgets'].items():
                 inner = find_dict(values)
 
-                if old_label := inner.get('old_label'):
-                    old_field = make_name(old_label)
-                    new_label = inner['args'][2]
-                    new_field = make_name(new_label)
-                    if new_label in self.cache.budget_fields: continue
-                    data = {'data': [{'old_field': old_field,
-                                      'new_field': new_field}]}
-                    rc = await self.cache.update(self._T_FIELD_TYPE, data)
+                if inner.get('hidden') is not None and not inner.get('hidden'):
+                    items = rm_chg_wdgts.setdefault(panel_name, [])
+                    items.append(widget)
 
-                    if rc == 0:  # pragma: no cover
-                        self._log.error(
-                            "The '%s' panel widget '%s' should have had a "
-                            "name change on label '%s'.",
-                            panel_name, widget, old_label)
-                    else:
-                        items = rm_chg_wdgts.setdefault(panel_name, [])
-                        items.append((widget, new_label))
-
+        # Remove the widget from the change file if the widget is unhidden
+        # or it is hidden and added is True.
         for panel_name, widgets in rm_chg_wdgts.items():
             data = self._tcp.get_panel_chg_config(panel_name)
 
             if data:
                 chg_data = data.get('widgets', {})
 
-                for widget, new_label in widgets:
-                    for widget, values in copy.deepcopy(chg_data).items():
-                        inner = find_dict(values)
+                for widget0, values in copy.deepcopy(chg_data).items():
+                    for widget1 in widgets:
+                        if widget0 == widget1:
+                            inner = find_dict(values)
+                            hidden = inner.get('hidden')
 
-                        if new_label == inner.get('old_label'):
-                            chg_data.pop(widget)
+                            if not hidden or (inner.get('added') and hidden):
+                                chg_data.pop(widget0)
 
                 self._tcp.changes = chg_data
                 self._tcp.save_updated_panel(panel_name)
+
+    async def rename_remove_fields(self) -> None:
+        """
+        Rename a field in the DB and cache. We expect the field name created
+        with the utilities.make_name() function from the widget name.
+        """
+        error = None
+        config = self._tcp.panel_config
+        p_names = [panel[1] for panel in self._tcp.panel_meta_data if panel[2]]
+        rm_chg_wdgts = {}
+
+        for panel_name in p_names:
+            for widget, values in config[panel_name]['widgets'].items():
+                inner = find_dict(values)
+                if 'args' not in inner or len(inner['args']) < 3: continue
+                new_label = inner['args'][2]
+                new_field = make_name(new_label)
+
+                if ((old_label := inner.get('old_label'))
+                    and new_field not in self.cache.fields):
+                    old_field = make_name(old_label)
+                    data = {'data': [{'old_field': old_field,
+                                      'new_field': new_field}]}
+                    rc = await self.cache.update(self._T_FIELD_TYPE, data)
+
+                    if rc == 0:
+                        error = (f"The '{panel_name}' panel widget '{widget}' "
+                                "should have had a name change on "
+                                f"label '{old_label}'.")
+                        self._log.error(error)
+                    else:
+                        items = rm_chg_wdgts.setdefault(panel_name, [])
+                        items.append((widget, new_label))
+
+        # Remove the widget from the change file if the new name is
+        # the same as the original name.
+        for panel_name, widgets in rm_chg_wdgts.items():
+            data = self._tcp.get_panel_chg_config(panel_name)
+
+            if data:
+                chg_data = data.get('widgets', {})
+
+                for widget0, values in copy.deepcopy(chg_data).items():
+                    for widget1, new_label in widgets:
+                        if widget0 == widget1:
+                            inner = find_dict(values)
+
+                            if new_label == inner.get('orig_label'):
+                                chg_data.pop(widget0)
+
+                self._tcp.changes = chg_data
+
+                if chg_data:
+                    self._tcp.save_updated_panel(panel_name)
+
+        return error
 
     async def populate_panels(self) -> None:
         """

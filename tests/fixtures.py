@@ -7,6 +7,8 @@ __docformat__ = "restructuredtext en"
 import os
 import wx
 
+from collections import OrderedDict
+
 from src.bases import BaseGenerated
 from src.custom_widgits import (
     ColorCheckBox, EVT_COLOR_CHECKBOX)
@@ -130,6 +132,30 @@ class FakeFrame(wx.Frame):
                  style=wx.DEFAULT_FRAME_STYLE | wx.TAB_TRAVERSAL, *args,
                  **kwargs):
         super().__init__(parent, id=id, pos=pos, style=style, *args, **kwargs)
+        self.menu_items = OrderedDict([
+           ('tools', [None, '&Tools\tALT+T',
+                      "Various tool to help with productivity.",
+                      None, True, OrderedDict([
+                          ('short', [400, "&Short Cuts\tCTRL+H",
+                                     "Show the short cut screen.",
+                                     'tool_short_cuts', True, None]),
+                          ('inspection', [401, "&Inspection\tCTRL+I",
+                                          "Show the WX inspection tool.",
+                                          'tool_inspection', True, None]),
+                          ('fields', [402, "&Field Editor\tCTRL+D",
+                                      "Edit fields on various screens.",
+                                      'tool_fields', True, None]),
+                          ('separator_1', []),
+                          ('reset', [403, "Reset",
+                                     "Reset some default settings.",
+                                     None, True, OrderedDict([
+                                         ('window_size', [
+                                             4031, "&Window Size\tALT+W",
+                                             "Reset default window size.",
+                                             'tool_reset_window',
+                                             True, None]),
+                                         ])]),
+                          ])])])
 
 
 class FakeWidget:

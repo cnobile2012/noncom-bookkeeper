@@ -4,7 +4,6 @@
 #
 __docformat__ = "restructuredtext en"
 
-import re
 import wx
 
 from decimal import Decimal

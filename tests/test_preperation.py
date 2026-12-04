@@ -187,11 +187,11 @@ class TestDataPreperation(BaseAsyncTests):
         month = 3
         err_msg0 = "The '{}' field(s) must not be empty."
         partial_bgt_data = dict(self._BGT_DATA)
-        partial_bgt_data['monetary_contributions'] = ''
+        partial_bgt_data['budgeted_contributions'] = ''
         data = (
             (self._BGT_DATA, True, None),
             (partial_bgt_data, False,
-             err_msg0.format('monetary_contributions')),
+             err_msg0.format('budgeted_contributions')),
             )
         msg = "Expected {}, found {}."
 
@@ -756,13 +756,13 @@ class TestDataPreperation(BaseAsyncTests):
         partial_org_data = dict(self._ORG_DATA)
         partial_org_data['treasurer'] = ''
         partial_bgt_data = dict(self._BGT_DATA)
-        partial_bgt_data['monetary_contributions'] = ''
+        partial_bgt_data['budgeted_contributions'] = ''
         data = (
             ('organization', self._ORG_DATA, None),
             ('organization', partial_org_data, err_msg0.format('treasurer')),
             ('budget', self._BGT_DATA, None),
             ('budget', partial_bgt_data,
-             err_msg0.format('monetary_contributions')),
+             err_msg0.format('budgeted_contributions')),
             )
         msg = "Expected '{}', found '{}'."
 

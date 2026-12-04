@@ -280,7 +280,7 @@ class TestMainFrame(BaseAsyncTests):
             'international_baháí_fund': '', 'international_endowment_fund': '',
             'international_temples_fund': '',
             'legal_defense_for_the_refugees_in_turkey': '',
-            'monetary_contributions': '200000', 'national_baháí_fund': '',
+            'budgeted_contributions': '200000', 'national_baháí_fund': '',
             'national_house_of_worship_canada': '',
             'online_contribution_service_holdings': '1000',
             'persian_baháí_media_service_fund_payam_e_doost': '',
@@ -341,7 +341,7 @@ class TestMainFrame(BaseAsyncTests):
         default = self.frame.get_size(self.mf.tac._DEFAULT_SCREEN_SIZE)
         data = (
             (None, 'default', default),
-            (None , 'size', default),
+            (None, 'size', default),
             ((500, 800), None, (500, 800)),
             )
         msg = "Expected {} found {}"

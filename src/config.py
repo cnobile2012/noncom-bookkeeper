@@ -623,9 +623,10 @@ class TomlPanelConfig(BaseSystemData):
         if ret:
             panels = config.get('meta', {}).get('panels')
 
+            # Merge change file data into the original TOML data.
             for text_name, panel_name, can_mod, move_boundry in panels:
                 if can_mod:
-                    org_data = config[panel_name]['widgets']
+                    orig_data = config[panel_name]['widgets']
                     doc = self.find_change_file(panel_name)
                     self.set_panel_chg_config(panel_name, copy.deepcopy(doc))
 
@@ -634,7 +635,7 @@ class TomlPanelConfig(BaseSystemData):
 
                         if ret:
                             for widget, value in chg_data['widgets'].items():
-                                org_data[widget] = value
+                                orig_data[widget] = value
 
         self.panel_config = config
         return ret
@@ -892,6 +893,9 @@ class TomlCreatePanel(BaseSystemData):
 
     @property
     def changes(self) -> dict:
+        """
+        Return the changes in the current panel.
+        """
         return self.__changes
 
     @changes.setter
@@ -943,6 +947,10 @@ class TomlCreatePanel(BaseSystemData):
                 names.append(name)
 
         return items
+
+    @property
+    def panel_meta_data(self):
+        return self.panel_config.get('meta', {}).get('panels')
 
     def _has_change_file(self, fullpath: str) -> bool:
         """
@@ -1000,7 +1008,8 @@ class TomlCreatePanel(BaseSystemData):
              'min': [-1, -1],
              'add': [0, 'ALIGN_BOTTOM | LEFT | RIGHT | TOP', 6],
              'pos': [0],
-             'span': [1, 1]}]
+             'span': [1, 1],
+             'added': True}]
         key = self._make_key(key_num + 1)
         wdgt_tbl[key] = [
             'TextCtrl', 'w_bg_color_1', 'w_fg_color_1',
@@ -1008,7 +1017,10 @@ class TomlCreatePanel(BaseSystemData):
              'min': [-1, -1],
              'add': [0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT | TOP', 6],
              'pos': [1],
-             'span': [1, 1]}]
+             'span': [1, 1],
+             'financial': True,
+             'mandatory': False,
+             'added': True}]
         self.last_changed = (name, key_num, 'add')
 
     def hide_widget(self, label: str, *, undo: bool=False) -> None:
@@ -1064,10 +1076,11 @@ class TomlCreatePanel(BaseSystemData):
         if key and items:
             values = copy.deepcopy(items)
             inner = find_dict(values)
+            inner['old_label'] = old_label
 
-            # We never change the original label.
-            if inner.get('old_label') is None:
-                inner['old_label'] = old_label
+            # We never change the original label after the 1st time.
+            if inner.get('orig_label') is None:
+                inner['orig_label'] = old_label
 
             inner['args'][2] = new_label
             check_pos(inner, old_label)
@@ -1179,17 +1192,25 @@ class TomlCreatePanel(BaseSystemData):
         doc.add(tk.comment("=================================="))
         doc.add(tk.comment(""))
         doc.add(tk.nl())
-        dict_to_toml(doc, self.changes)
-        Path(fullpath).write_text(doc.as_string(), encoding='utf-8')
+
+        if self.changes:
+            dict_to_toml(doc, self.changes)
+            Path(fullpath).write_text(doc.as_string(), encoding='utf-8')
+        else:
+            try:
+                os.remove(fullpath)
+            except Exception:
+                pass
+
         self.current_panel = None
-        self.__changes = None
+        self.changes = None
 
     def cancel_updated_panel(self):
         """
         Cancel the update by seting the current panel to None.
         """
         self.current_panel = None
-        self.__changes = None
+        self.changes = None
 
     def _find_label_in_panel(self, label: str) -> tuple:
         """

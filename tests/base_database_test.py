@@ -24,8 +24,13 @@ class BaseTests:
     _RE_FIRST_LINE = r'^.*{}.*$'
 
     def read_text_file(self, fullpath: str) -> str:
-        with open(fullpath) as f:
-            return f.read()
+        try:
+            with open(fullpath) as f:
+                ret = f.read()
+        except FileNotFoundError:
+            ret = ''
+
+        return ret
 
     def _find_text_span(self, data_str: str, start: str, num_lines: int):
         """
@@ -102,11 +107,11 @@ class BaseAsyncTests(BaseTests, unittest.IsolatedAsyncioTestCase):
     _BGT_DATA = {'cash_in_bank': '200000', 'ocs_holdings': '10000',
                  'total_outstanding_bills_previous_year': '000',
                  'total_membership_beginning_of_year': '20',
-                 'monetary_contributions': '200000'}
+                 'budgeted_contributions': '200000'}
     _BGT_EMPTY = {'cash_in_bank': '', 'ocs_holdings': '',
                   'total_outstanding_bills_previous_year': '',
                   'total_membership_beginning_of_year': '',
-                  'monetary_contributions': ''}
+                  'budgeted_contributions': ''}
     _MTH_DATA = {'month_index': '183-03 Jamál', 'participation': '2',
                  'outstanding_bills': '1000',
                  'end_of_month_cash_on_hand': '000',
@@ -162,6 +167,47 @@ class BaseAsyncTests(BaseTests, unittest.IsolatedAsyncioTestCase):
                      'regional_facilities_fund': '',
                      'area_teaching_committee': ''}
         }
+    _BGT_CHANGE_DATA = {
+        'meta': {'panels': [['Budget', 'budget', True, 8]]},
+        'budget': {
+            'widgets': {
+                'widget_15': ['StaticText', 'w_fg_color_1', {
+                    'args': ['self', 'ID_ANY', 'Administration:'],
+                    'min': [-1, -1],
+                    'add': [0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT', 6],
+                    'pos': [0], 'span': [1, 1], }],
+                'widget_16': ['TextCtrl', 'w_bg_color_1', 'w_fg_color_1', {
+                    'args': ['self', 'ID_ANY', ''], 'style': 'TE_RIGHT',
+                    'min': [120, 26],
+                    'add': [0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT | TOP',
+                            6],
+                    'pos': [1], 'span': [1, 1], 'financial': True,
+                    'mandatory': False}],
+                'widget_28': ['StaticText', 'w_fg_color_1', {
+                    'args': ['self', 'ID_ANY',
+                             "Bahá'í Chair for World Peace - Reserved Fund:"],
+                    'min': [-1, -1],
+                    'add': [0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT', 6],
+                    'pos': [0], 'span': [1, 1], 'hidden': True}],
+                'widget_29': ['TextCtrl', 'w_bg_color_1', 'w_fg_color_1', {
+                    'args': ['self', 'ID_ANY', ''], 'style': 'TE_RIGHT',
+                    'min': [-1, 26],
+                    'add': [0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT | TOP',
+                            6],
+                    'pos': [1], 'span': [1, 1], 'financial': True,
+                    'mandatory': False, 'hidden': True}],
+                'widget_76': ['StaticText', 'w_fg_color_1', {
+                    'args': ['self', 'ID_ANY', "Regional Facilities Fund:"],
+                    'min': [-1, -1],
+                    'add': [0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT', 6],
+                    'pos': [0], 'span': [1, 1]}],
+                'widget_77': ['TextCtrl', 'w_bg_color_1', 'w_fg_color_1', {
+                    'args': ['self', 'ID_ANY', ''], 'style': 'TE_RIGHT',
+                    'min': [120, 26],
+                    'add': [0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT | TOP',
+                            6],
+                    'pos': [1], 'span': [1, 1], 'financial': True,
+                    'mandatory': False}]}}}
 
     def __init__(self, name, *args, **kwargs):
         super().__init__(name, *args, **kwargs)

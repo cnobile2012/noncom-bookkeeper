@@ -31,8 +31,8 @@ class ShortCuts(wx.Frame):
         self.short_cut_text = wx.StaticText(self, wx.TE_MULTILINE, "")
         self.short_cut_text.SetForegroundColour(w_fg_color_0)
         self.short_cut_text.SetFont(wx.Font(
-            10, wx.FONTFAMILY_TELETYPE, wx.FONTSTYLE_NORMAL,
-            wx.FONTWEIGHT_NORMAL, 0, "Courier Prime"))
+            9, wx.FONTFAMILY_TELETYPE, wx.FONTSTYLE_NORMAL,
+            wx.FONTWEIGHT_NORMAL, 0, faceName="Liberation Mono"))
         self.sizer.Add(self.short_cut_text, 1, wx.EXPAND | wx.ALL, 10)
         dismiss = wx.Button(self, id=wx.ID_OK, label="&Dismiss")
         dismiss.Bind(wx.EVT_BUTTON, self.close_frame)
@@ -60,14 +60,14 @@ class ShortCuts(wx.Frame):
             name, tab, key = nk.partition('\t')
             name = name.replace('&', '') + ':'
 
-            if not id and nk and not cb and tf and od:
-                buff.write(f"\n{name:<11}{key:<7}{disc}\n")
+            if not id and nk and not cb and tf and od:  # Top level menu item.
+                buff.write(f"\n{name:<10}{key:<7}{disc}\n")
                 buff.write("--------------\n")
                 self.__recurse_menu(od, buff)
-            elif id and nk and cb and tf and not od:
-                buff.write(f"\t{indent}{name:<20}{key:<7}{disc}\n")
-            elif id and nk and not cb and tf and od:
-                buff.write(f"\t{name:<20}{key:<7}{disc}\n")
+            elif id and nk and cb and not od:  # Normal menu item.
+                buff.write(f"\t{indent}{name:<22}{key:<7}{disc}\n")
+            elif id and nk and not cb and od:  # Submenu
+                buff.write(f"\t{name:<22}{key:<7}{disc}\n")
                 buff.write("\t--------------\n")
                 self.__recurse_menu(od, buff, indent='\t')
 
@@ -94,12 +94,13 @@ class FieldEdit(BasePanel, wx.Panel):
         self._ael = AsyncEventLoop()
         self._db = StoreObjects().get_object('Database')
         self.frame = parent.GetParent()
-        self.parent = parent
+        self.panel = parent
         self.title = "Add/Hide Fields"
         self._bg_color = wx.Colour(232, 213, 149)
-        w_bg_color = wx.Colour(255, 253, 208)   # Cream
-        w_fg_color_0 = wx.Colour(50, 50, 204)   # Dark Blue
-        w_fg_color_1 = wx.Colour(197, 75, 108)
+        w_bg_color = wx.Colour(255, 253, 208)    # Cream
+        w_fg_color_0 = wx.Colour(50, 50, 204)    # Dark Blue
+        w_fg_color_1 = wx.Colour(197, 75, 108)   # Redish
+        w_fg_color_2 = wx.Colour(160, 160, 160)  # Gray
         self.SetBackgroundColour(self._bg_color)
         # Setup sizers.
         sizer = wx.BoxSizer(wx.VERTICAL)
@@ -107,7 +108,7 @@ class FieldEdit(BasePanel, wx.Panel):
         # Setup panels.
         arg_dict = {'parent_sizer': sizer, 'bg_color': self._bg_color,
                     'w_bg_color': w_bg_color, 'w_fg_color_0': w_fg_color_0,
-                    'w_fg_color_1': w_fg_color_1}
+                    'w_fg_color_1': w_fg_color_1, 'w_fg_color_2': w_fg_color_2}
         panel_top = self._panel_top(arg_dict)
         arg_dict['panel_top'] = panel_top
         sizer.Add(panel_top, 0, wx.EXPAND | wx.ALL, 6)
@@ -125,7 +126,7 @@ class FieldEdit(BasePanel, wx.Panel):
         def on_idle(event):
             if self.__resized:
                 self.__resized = False
-                size = self.parent.GetSize()
+                size = self.panel.GetSize()
                 self.SetSize(size)
                 # Fix the bottom panel if it exists yet.
                 panel_top = arg_dict.get('panel_top')
@@ -133,12 +134,12 @@ class FieldEdit(BasePanel, wx.Panel):
                 top_grid_sizer = arg_dict.get('top_grid_sizer')
 
                 if panel_top and panel_bot and top_grid_sizer:
-                    width, height = self.parent.GetSize()
+                    width, height = self.panel.GetSize()
                     tgs_w, tgs_h = top_grid_sizer.GetMinSize()
                     tw, th = panel_top.GetSize()
                     height = height - th
                     panel_bot.SetSizeHints((tgs_w, height))
-                    self.parent.Layout()
+                    self.panel.Layout()
 
         return on_idle
 
@@ -197,25 +198,25 @@ class FieldEdit(BasePanel, wx.Panel):
         but_flags = wx.RIGHT
 
         add_button = wx.Button(panel,  wx.ID_ANY, "Add Field")
-        add_button.SetMinSize((77, 32))
+        add_button.SetMinSize((80, 32))
         add_button.SetBackgroundColour(w_bg_color)
         add_button.SetForegroundColour(w_fg_color_0)
         embed_sizer.Add(add_button, 0, but_flags, 6)
 
         hide_button = wx.Button(panel,  wx.ID_ANY, "Hide/Unhide")
-        hide_button.SetMinSize((77, 32))
+        hide_button.SetMinSize((80, 32))
         hide_button.SetBackgroundColour(w_bg_color)
         hide_button.SetForegroundColour(w_fg_color_0)
         embed_sizer.Add(hide_button, 0, but_flags, 6)
 
         update_button = wx.Button(panel,  wx.ID_ANY, "Rename")
-        update_button.SetMinSize((77, 32))
+        update_button.SetMinSize((80, 32))
         update_button.SetBackgroundColour(w_bg_color)
         update_button.SetForegroundColour(w_fg_color_0)
         embed_sizer.Add(update_button, 0, but_flags, 6)
 
         undo_button = wx.Button(panel,  wx.ID_ANY, "Undo Last")
-        undo_button.SetMinSize((77, 32))
+        undo_button.SetMinSize((80, 32))
         undo_button.SetBackgroundColour(w_bg_color)
         undo_button.SetForegroundColour(w_fg_color_0)
         embed_sizer.Add(undo_button, 0, but_flags, 6)
@@ -313,7 +314,7 @@ class FieldEdit(BasePanel, wx.Panel):
         arg_dict['panel'] = panel
         arg_dict['bot_grid_sizer'] = grid_sizer
 
-        for row, (label, hidable) in enumerate(widget_labels):
+        for row, (label, hidable, hidden) in enumerate(widget_labels):
             if label.endswith(':'):
                 span = 1
                 fs = 12
@@ -327,7 +328,8 @@ class FieldEdit(BasePanel, wx.Panel):
                 weight = wx.FONTWEIGHT_BOLD
 
             self._create_static_text(arg_dict, label, row, span=span, fs=fs,
-                                     wh=wh, weight=weight, hidable=hidable)
+                                     wh=wh, weight=weight, hidable=hidable,
+                                     hidden=hidden)
 
         self.bind_events(arg_dict)
         return panel
@@ -338,20 +340,10 @@ class FieldEdit(BasePanel, wx.Panel):
         update_button = arg_dict['update_button']
         hide_button = arg_dict['hide_button']
         undo_button = arg_dict['undo_buttom']
-
-        #evt_b = add_button.Unbind(wx.EVT_BUTTON)
         add_button.Bind(wx.EVT_BUTTON, self.add_closuer(arg_dict))
-
-        #evt_r = hide_button.Unbind(wx.EVT_BUTTON)
         hide_button.Bind(wx.EVT_BUTTON, self.hide_closuer(arg_dict))
-
-        #evt_u = update_button.Unbind(wx.EVT_BUTTON)
         update_button.Bind(wx.EVT_BUTTON, self.rename_closuer(arg_dict))
-
-        #evt_d = undo_button.Unbind(wx.EVT_BUTTON)
         undo_button.Bind(wx.EVT_BUTTON, self.undo_closuer(arg_dict))
-
-        #evt_s = self.Unbind(wx.EVT_SPINCTRL)
         self.Bind(wx.EVT_SPINCTRL, self.swap_rows_closure(
             arg_dict, w_bg_color))
 
@@ -362,15 +354,17 @@ class FieldEdit(BasePanel, wx.Panel):
             widget_labels = []
 
             if self.panel_name:
-                items = self._tmd.panel_config.get(
-                    self.panel_name, {}).get('widgets', {})
+                items = self._tmd.panel_config.get(self.panel_name,
+                                                   {}).get('widgets', {})
                 self._tcp.initialize_changes(self.panel_name, items)
 
                 for value in items.values():
                     if (isinstance(value, list) and value[0] == 'StaticText'):
-                        args = self._find_dict(value).get('args', [])
+                        inner = self._find_dict(value)
+                        args = inner.get('args', [])
+                        hidden = inner.get('hidden', False)
                         hidable = self._find_dict(value).get('hidable', True)
-                        widget_labels.append((args[2], hidable))
+                        widget_labels.append([args[2], hidable, hidden])
 
                 arg_dict['widget_labels'] = widget_labels
                 self._create_widgets(arg_dict)
@@ -483,50 +477,55 @@ class FieldEdit(BasePanel, wx.Panel):
 
     def hide_closuer(self, arg_dict: dict):
         def hide_button(event):
-            name = arg_dict['new_field_name'].GetValue()
+            label = arg_dict['new_field_name'].GetValue()
 
-            if name.endswith(':'):
+            if label.endswith(':'):
                 year = self._db.cache.year
                 lt = LedgerTransaction(self._db)
-                field_name = make_name(name)
+                field_name = make_name(label)
                 data = self._ael.run_async(lt.select_expenses(
                     year=year, field_name=field_name))
 
                 if data:
                     cap = "Data Found"
-                    msg = (f"Data was found for the field '{name}' so it "
+                    msg = (f"Data was found for the field '{label}' so it "
                            "cannot be hidden.")
                     dlg = ConfirmationDialog(self, msg, cap, wrap=300,
                                              enable=False)
                     dlg.show()
                 else:
                     gbs = arg_dict.get('bot_grid_sizer')
-                    rows = gbs.GetRows()
                     # Row to hide
                     spin_ctrl = arg_dict['spin_ctrl']
                     row = spin_ctrl.GetValue()
 
                     if row >= 0:
+                        widget_labels = arg_dict['widget_labels']
+                        widget = [wdgt for wdgt in widget_labels
+                                  if wdgt[0] == label]
+                        widget = widget[0]
+                        w_fg_color_0 = arg_dict['w_fg_color_0']
+                        w_fg_color_2 = arg_dict['w_fg_color_2']  # Gray
                         spin_ctrl.SetValue("")
+                        item = gbs.FindItemAtPosition(wx.GBPosition(row, 0))
+                        window = item.GetWindow()
 
-                        for count in range(rows-row-1):
-                            gbs.swap_rows(count + row, count + row + 1)
+                        if window.hidden:
+                            window.SetForegroundColour(w_fg_color_0)
+                            widget[-1] = window.hidden = False
+                        else:
+                            window.SetForegroundColour(w_fg_color_2)
+                            widget[-1] = window.hidden = True
 
-                        windows = [(item.GetWindow())
-                                   for item in gbs.GetChildren()
-                                   if item and item.GetPos()[0] == rows - 1]
-
-                        for window in windows:
-                            window.Unbind(window.EVT_CLICK_POSITION)
-                            window.Destroy()
-
-                        self._tcp.hide_widget(name)
+                        window.Refresh()
+                        window.Unbind(window.EVT_CLICK_POSITION)
+                        self._tcp.hide_widget(label)
                         self._CHANGE_COUNT += 1
                         gbs.Layout()
                         arg_dict['panel'].Layout()
                         spin_ctrl = arg_dict['spin_ctrl']
-                        self._LAST_MOVED = (name, row, 'hide')
-            elif name:
+                        self._LAST_MOVED = (label, row, 'hide')
+            elif label:
                 self.frame.statusbar_warning = "Cannot hide title fields."
 
             arg_dict['new_field_name'].SetValue('')
@@ -562,10 +561,11 @@ class FieldEdit(BasePanel, wx.Panel):
             if last:
                 type_ = last[-1]
                 self._tcp.undo_change()
+                label, _ = self._LAST_MOVED[:2]
+                widget = arg_dict['current_widget']
                 # The property self._tcp.last_changed is None at this point.
 
                 if type_ == 'add' and self._LAST_MOVED[-1] == 'add':
-                    label, _ = self._LAST_MOVED[:2]
                     row = self._find_widget_row(arg_dict, label)
                     gbs = arg_dict.get('bot_grid_sizer')
                     rows = gbs.GetRows()
@@ -578,19 +578,23 @@ class FieldEdit(BasePanel, wx.Panel):
                     self._LAST_MOVED = None
                     self._CHANGE_COUNT -= 1
                 elif type_ == 'hide' and self._LAST_MOVED[-1] == 'hide':
-                    name, row = self._LAST_MOVED[:2]
-                    gbs = arg_dict.get('bot_grid_sizer')
-                    rows = gbs.GetRows()
-                    self._create_static_text(arg_dict, name, rows)
+                    w_fg_color_0 = arg_dict['w_fg_color_0']  # Dark Blue
+                    w_fg_color_2 = arg_dict['w_fg_color_2']  # Gray
+                    widget_labels = arg_dict['widget_labels']
+                    wdgt_data = [wdgt for wdgt in widget_labels
+                                 if wdgt[0] == label]
+                    wdgt_data = wdgt_data[0]
 
-                    if row >= 0:
-                        for count in reversed(range(row, rows)):
-                            gbs.swap_rows(count + 1, count)
+                    if widget.hidden:
+                        widget.SetForegroundColour(w_fg_color_0)
+                        wdgt_data[-1] = widget.hidden = False
+                    else:
+                        widget.SetForegroundColour(w_fg_color_2)
+                        wdgt_data[-1] = widget.hidden = True
 
                     self._LAST_MOVED = None
                     self._CHANGE_COUNT -= 1
                 elif type_ == 'rename':
-                    widget = arg_dict['current_widget']
                     widget.SetLabel(last[0])
                     self._LAST_MOVED = None
                     self._CHANGE_COUNT -= 1
@@ -600,7 +604,7 @@ class FieldEdit(BasePanel, wx.Panel):
     def _create_static_text(self, arg_dict: dict, label: str, row: int, *,
                             span: int=1, fs: int=12, wh: tuple=(-1, -1),
                             weight: int=wx.FONTWEIGHT_NORMAL,
-                            hidable: bool=True) -> None:
+                            hidable: bool=True, hidden: bool=False) -> None:
         """
         Create the custom EventStaticText widget.
 
@@ -616,12 +620,19 @@ class FieldEdit(BasePanel, wx.Panel):
         """
         panel = arg_dict['panel']
         grid_sizer = arg_dict.get('bot_grid_sizer')
-        w_bg_color = arg_dict['w_bg_color']
-        w_fg_color_0 = arg_dict['w_fg_color_0']
+        w_bg_color = arg_dict['w_bg_color']  # Cream
+        w_fg_color_0 = arg_dict['w_fg_color_0']  # Dark Blue
+        w_fg_color_2 = arg_dict['w_fg_color_2']  # Gray
         widget = EventStaticText(panel, wx.ID_ANY, label)
         widget.SetFont(wx.Font(fs, wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL,
                                weight, 0, ''))
-        widget.SetForegroundColour(w_fg_color_0)
+
+        if hidden:
+            widget.SetForegroundColour(w_fg_color_2)
+        else:
+            widget.SetForegroundColour(w_fg_color_0)
+
+        widget.hidden = hidden
         widget.SetMinSize(wh)
         widget.hidable = hidable
         grid_sizer.Add(widget, (row, 0), (1, span), wx.ALIGN_CENTER_VERTICAL

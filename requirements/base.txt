@@ -1,17 +1,13 @@
 # Non-Com Financial
 
-pip
 wxPython
 appdirs
 tomlkit
 aiosqlite
-ephem
 geopy
 badidatetime
 timezonefinder
 #varname
-PyInstaller
-pyinstaller-hooks-contrib
 
 #wxdo
 #mpmath

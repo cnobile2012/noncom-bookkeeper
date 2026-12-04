@@ -1563,12 +1563,13 @@ class TestTomlCreatePanel(BaseTomlTest):
                    ['StaticText', 'w_fg_color_1',
                     {'args': ['self', 'ID_ANY', 'Test Fund:'], 'min': [-1, -1],
                      'add': [0, 'ALIGN_BOTTOM | LEFT | RIGHT | TOP', 6],
-                     'pos': [0], 'span': [1, 1]}])
-        expect1 = ['TextCtrl', 'w_bg_color_1', 'w_fg_color_1',
+                     'pos': [0], 'span': [1, 1], 'added': True}])
+        expect1 = (['TextCtrl', 'w_bg_color_1', 'w_fg_color_1',
                    {'args': ['self', 'ID_ANY', ''], 'style': 'TE_RIGHT',
                     'min': [-1, -1],
                     'add': [0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT | TOP',
-                            6], 'pos': [1], 'span': [1, 1]}]
+                            6], 'pos': [1], 'span': [1, 1], 'financial': True,
+                    'mandatory': False, 'added': True}])
 
         data = (
             ('Test Fund:', None, (expect0, expect1)),
@@ -1638,7 +1639,7 @@ class TestTomlCreatePanel(BaseTomlTest):
                     'min': [-1, -1],
                     'add': [0, 'ALIGN_CENTER_VERTICAL | LEFT | RIGHT', 6],
                     'pos': [0], 'span': [1, 1], 'hidable': False,
-                    'old_label': old_label}]
+                    'old_label': old_label, 'orig_label': 'OCS Holdings:'}]
         expect1 = (old_label, new_label, 'rename')
         data = (
             (old_label, new_label, (expect0, expect1)),
