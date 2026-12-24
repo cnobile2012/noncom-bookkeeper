@@ -11,7 +11,7 @@ import badidatetime
 from zoneinfo import ZoneInfo
 
 from .base_database import BaseDatabase
-from .custom_widgits import ordered_month
+from .custom_widgets import ordered_month
 
 
 def adapt_badidatetime(dt: badidatetime.datetime) -> str:
@@ -638,7 +638,7 @@ class Database(BaseDatabase):
         return badidatetime.date.today()
 
     @property
-    def utc_tzinfo(self) -> badidatetime.datetime.TZWithCoords:
+    def utc_tzinfo(self) -> badidatetime.TZWithCoords:
         """
         Return the UTC coordinates in a time zone object.
 
@@ -648,7 +648,7 @@ class Database(BaseDatabase):
         return badidatetime.UTC
 
     @property
-    def tzinfo(self) -> badidatetime.datetime.TZWithCoords:
+    def tzinfo(self) -> badidatetime.TZWithCoords:
         """
         Return the local coordinates in a time zone object.
 

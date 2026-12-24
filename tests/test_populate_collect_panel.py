@@ -889,10 +889,9 @@ class TestPopulateCollect(BaseAsyncTests):
             parent = FakePanel(self.frame)
             panel = SearchDialog(parent)
 
-            for test_data, expected in data:
+            for t_data, expected in data:
                 self.db.clear_panel(panel)
-                self.db.populate_panel_values('search_dialog', panel,
-                                              test_data)
+                self.db.populate_panel_values('search_dialog', panel, t_data)
                 items = self.db.ledger_search_panel(panel)
 
                 if items:

@@ -6,14 +6,13 @@ __docformat__ = "restructuredtext en"
 
 import wx
 
-from decimal import Decimal
 from wx.dataview import DataViewListCtrl, DV_SINGLE
 from wx.lib.scrolledpanel import ScrolledPanel
 
 from .config import TomlMetaData, TomlCreatePanel
 from .utilities import StoreObjects, MutuallyExclusiveWidgets, make_name
 from .bases import BasePanel
-from .custom_widgits import (BadiDatePickerCtrl, EVT_BADI_DATE_CHANGED,
+from .custom_widgets import (BadiDatePickerCtrl, EVT_BADI_DATE_CHANGED,
                              FlatArrowButton, EVT_FLAT_ARROW)
 
 
@@ -231,7 +230,7 @@ class LedgerDataEntry(ScrolledPanel, BasePanel, _CreateWidgets,
             if button:
                 # We need to bind after the method call above, because the
                 # two dicts above are not updated until the method is called.
-                button.Bind(wx.EVT_BUTTON, self.reset_inputs_wrapper(label))
+                button.Bind(wx.EVT_BUTTON, self.reset_inputs_wrapper())
                 self._BUTTON_OBJS.append(button)
 
             # Next
@@ -357,21 +356,6 @@ class LedgerDataEntry(ScrolledPanel, BasePanel, _CreateWidgets,
         self.sd = SearchDialog(frame, bg_color=self.bg_color,
                                fg_color=self.w_fg_color)
         frame.Show(True)
-
-    def on_expense_changed(self, event) -> None:
-        if not self.initializing:
-            self.dirty = True
-
-        total = Decimal("0")
-
-        for ctrl in self.expenses_ctrls:
-            value = ctrl.GetValue().strip()
-
-            if value:
-                total += Decimal(value)
-
-        self.balance_ctrl.SetValue(f"{total:.2f}")
-        event.Skip()
 
     def on_arrow(self, event) -> None:
         direction = event.GetDirection()
@@ -499,10 +483,9 @@ class SearchDialog(ScrolledPanel, BasePanel, _CreateWidgets,
             button, pos = self._make_heading(title, pos, span=span, btn=btn)
             pos = self.create_widgets(num_cb, num_txt, cb_pos, labels, pos,
                                       search=True)
-            label = labels[0]
 
             if button:
-                button.Bind(wx.EVT_BUTTON, self.reset_inputs_wrapper(label))
+                button.Bind(wx.EVT_BUTTON, self.reset_inputs_wrapper())
 
             # Next
             pos += 1

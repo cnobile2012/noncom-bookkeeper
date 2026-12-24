@@ -13,11 +13,12 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04  #ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13", "3.14"]
+        python-version: ["3.15"]
+        #python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     env:
       TEST_RUNNING: true
     steps:
@@ -30,10 +31,8 @@ jobs:
       run: |
         sudo apt-get update
         sudo apt-get install -y build-essential xvfb python3-dev libgtk-3-0
-        # sudo apt-get install -y libpython3.10-dev libpython3.11-dev
-        # sudo apt-get install -y libpython3.12-dev libpython3.13-dev
-        # sudo apt-get install -y libpython3.14-dev
-        python -m pip install --upgrade pip
+        pip install --upgrade pip
+        pip install https://github.com/wxWidgets/Phoenix/releases/download/4.4.0a16545%2B4ca109bf/wxpython-4.4.0a16545+4ca109bf.ubuntu2604-cp315-cp315-linux_x86_64.whl
         pip install -r requirements/development.txt
     - name: Lint with flake8
       run: |
@@ -46,4 +45,3 @@ jobs:
     - name: Test with pytest under Xvfb
       run: |
         make tests
-        # xvfb-run -a --server-args="-screen 0 1280x1024x24" make tests

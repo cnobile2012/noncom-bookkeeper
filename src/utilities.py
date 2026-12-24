@@ -9,9 +9,10 @@ import wx
 import asyncio
 import threading
 
+from decimal import Decimal
 from collections import OrderedDict
 
-from .custom_widgits import (ColorCheckBox, EVT_COLOR_CHECKBOX,
+from .custom_widgets import (ColorCheckBox, EVT_COLOR_CHECKBOX,
                              BadiDatePickerCtrl, EVT_BADI_DATE_CHANGED)
 
 
@@ -37,11 +38,13 @@ class Borg:
     @classmethod
     def _root(cls):
         # Find the class that actually defines _state
+        ret = cls
+
         for base in cls.__mro__:
             if '_state' in base.__dict__:
-                return base
+                ret = base
 
-        return cls
+        return ret
 
     def __new__(cls, *args, **kwargs):
         instance = super().__new__(cls)
@@ -74,9 +77,8 @@ class Borg:
         root = cls._root()
 
         # Protect real internals only
-        if name in {'_state', '_instances', '_lock'} or name.startswith('__'):
-            object.__setattr__(self, name, value)
-            return
+        if name in {'_state', '_instances', '_lock'}:
+            raise AttributeError(f"Cannot assign protected attribute: {name}")
 
         # Let descriptors (properties) handle themselves FIRST
         attr = getattr(cls, name, None)
@@ -338,6 +340,7 @@ class EventStaticText(wx.StaticText):
         self._cp = _ClickPosition()
         self._type_id = self._cp.get_new_event_type(self.__type_name)
         self.Bind(wx.EVT_LEFT_DOWN, self.on_left_down)
+        self.hidable = False
 
     @property
     def new_event_type(self):
@@ -387,9 +390,42 @@ class MutuallyExclusiveWidgets:
     _CAT_LABEL_ALOW = "áí'a-z_"
     _WGT_LABEL_1ST = '*@%'
     _WGT_LABEL_ALOW = "áí'a-zA-Z-:/() "
-    _CHECKBOXES = {}
-    _TEXTCTRLES = {}
-    _EXPENSES_CTRLS = []
+    __CHECKBOXES = []
+    __TEXTCTRLS = []
+    __EXPENSES_CTRLS = []
+
+    @property
+    def checkboxes(self) -> list:
+        return self.__CHECKBOXES
+
+    @checkboxes.setter
+    def checkboxes(self, value: str) -> None:
+        self.__CHECKBOXES.append(value)
+
+    def reset_checkboxes(self) -> None:
+        self.__CHECKBOXES = []
+
+    @property
+    def textctrls(self) -> list:
+        return self.__TEXTCTRLS
+
+    @textctrls.setter
+    def textctrls(self, value: str) -> None:
+        self.__TEXTCTRLS.append(value)
+
+    def reset_textctrls(self) -> None:
+        self.__TEXTCTRLS = []
+
+    @property
+    def expenses_ctrls(self):
+        return self.__EXPENSES_CTRLS
+
+    @expenses_ctrls.setter
+    def expenses_ctrls(self, value):
+        self.__EXPENSES_CTRLS.append(value)
+
+    def reset_expenses_ctrls(self) -> None:
+        self.__EXPENSES_CTRLS = []
 
     def create_widgets(self, num_cb: int=0, num_txt: int=0, cb_pos: str='top',
                        labels: tuple=(), pos_idx: int=0, *, search: bool=False
@@ -413,11 +449,11 @@ class MutuallyExclusiveWidgets:
                  ColorCheckBoxes and TextCtrls are not in the MEG.
 
            2. Labels 2 - n are the labels of the StaticText widgets. The
-              first character can be (*, @, %), see 4 for descriptions.
+              first character can be (*, @, %).
 
               a. If the fist character of a label is an asterisk (*) this
                  indicates that the ColorCheckBoxes or TextCtrls are not part
-                 of the MEG and is read only.
+                 of the MEG and the TextCtrl is read only.
               b. If the first character is an at-sign (@) then the text in
                  TextCtrl is right aligned.
               c. If the fist character is a percent sign (%) then the
@@ -439,27 +475,23 @@ class MutuallyExclusiveWidgets:
         assert (len(labels) - 1) == (num_cb + num_txt), (
             f"The number of labels '{len(labels) - 1}' are not equal to the "
             f"number of ColorCheckBoxes and TextCtrls '{num_cb + num_txt}'.")
-        label = labels[0]
+        category = labels[0]
         assert self.is_valid_label(
-            label, self._CAT_LABEL_1ST, self._CAT_LABEL_ALOW), (
-                f"Invalid category label {label}.")
+            category, self._CAT_LABEL_1ST, self._CAT_LABEL_ALOW), (
+                f"Invalid category label {category}.")
         assert all(self.is_valid_label(
             lb, self._WGT_LABEL_1ST, self._WGT_LABEL_ALOW)
                    for lb in labels[1:]), f"Invalid label(s) in {labels[1:]}."
 
         start_pos = pos_idx
-        self._CHECKBOXES = {}
-        self._TEXTCTRLES = {}
-        cb_list = self._CHECKBOXES.setdefault(label, [])
-        tc_list = self._TEXTCTRLES.setdefault(label, [])
-        tmp_label = make_name(label)
+        self.reset_checkboxes()
+        self.reset_textctrls()
+        tmp_label = make_name(category)
 
-        if tmp_label in ('local_baháí_expenses', 'national_baháí_funds',
-                         'continental_and_international_funds',
-                         'regional_funds', 'area_funds'):
-            tmp_labels = [f"{l[0]}expenses" if i == 0 else l
-                          for i, l in enumerate(labels)]
-        else:
+        if tmp_label in self._tcp.category_titles():  # Expenses only
+            tmp_labels = [f"{lbl[0]}expenses" if i == 0 else lbl
+                          for i, lbl in enumerate(labels)]
+        else:  # Everything else
             if search:
                 tmp_labels = [lbl for lbl in labels
                               if lbl not in ('@Amount:', '%Balance:')]
@@ -468,26 +500,35 @@ class MutuallyExclusiveWidgets:
                 tmp_labels = labels
 
         if cb_pos == 'top':  # CheckBoxs are on the top
-            pos_idx = self._create_ccbs(cb_list, num_cb, tmp_labels, pos_idx)
-            ctrl_labels = [label] + labels[1+num_cb:]
-            self._create_ctrls(tc_list, num_txt, ctrl_labels, pos_idx)
-        else:  # CheckBoxs are on the bottom
-            pos_idx = self._create_ctrls(tc_list, num_txt, tmp_labels, pos_idx)
-            ccb_labels = [label] + labels[1+num_txt:]
-            self._create_ccbs(cb_list, num_cb, ccb_labels, pos_idx)
+            pos_idx = self._create_ccbs(num_cb, tmp_labels, pos_idx)
+            ctrl_labels = [category] + labels[num_cb+1:]
+            self._create_ctrls(num_txt, ctrl_labels, pos_idx)
+        else:  # TextCtrl are on the bottom
+            pos_idx = self._create_ctrls(num_txt, tmp_labels, pos_idx)
+            ccb_labels = [category] + labels[num_txt+1:]
+            self._create_ccbs(num_cb, ccb_labels, pos_idx)
 
-        if label[0] not in ('!', '&'):
-            for cb in cb_list:
+        if category[0] not in ('!', '&'):  # Only $ or no prefix is allowed.
+            for cb in self.checkboxes:
                 cb.Bind(EVT_COLOR_CHECKBOX,
-                        self.on_checkbox_selected_wrapper(label))
+                        self.on_checkbox_selected_wrapper(category))
 
-        if label[0] not in ('$', '&'):
-            for tc in tc_list:
-                tc.Bind(wx.EVT_SET_FOCUS, self.on_text_focus_wrapper(label))
+        if category[0] not in ('$', '&'):  # Only ! or no prefix is allowed.
+            for tc in self.textctrls:
+                tc.Bind(wx.EVT_SET_FOCUS, self.on_text_focus_wrapper(category))
 
         return start_pos + num_cb + num_txt
 
-    def _create_ccbs(self, cb_list, num_cb, labels, pos_idx):
+    def _create_ccbs(self, num_cb: int, labels: list, pos_idx: int) -> int:
+        """
+        Creates the StaticText and ColorCheckBox objects.
+
+        :param int num_cb: Number of objects.
+        :param list labels: The lables for the objects.
+        :param int pos_int: The starting GridBagSizer vertical position.
+        :returns: The next vertical position.
+        :rtype: int
+        """
         category = make_name(labels[0])
 
         for num in range(num_cb):
@@ -501,7 +542,7 @@ class MutuallyExclusiveWidgets:
                 read_only = False
 
             st = wx.StaticText(self, wx.ID_ANY, label)
-            st.SetForegroundColour(self.w_fg_color)
+            st.SetForegroundColour(self.w_fg_color)  # Dark Blue
             self.gbs.Add(st, (pos_idx, 0), (1, 1),
                          wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 6)
             cb = ColorCheckBox(self, wx.ID_ANY, bb_color=self.w_fg_color,
@@ -512,12 +553,21 @@ class MutuallyExclusiveWidgets:
             if read_only: cb.SetReadOnly()
             self.gbs.Add(cb, (pos_idx, 1), (1, 1),
                          wx.ALIGN_CENTER_VERTICAL | wx.LEFT, 6)
-            cb_list.append(cb)
+            self.checkboxes = cb
             pos_idx += 1
 
         return pos_idx
 
-    def _create_ctrls(self, tc_list, num_txt, labels, pos_idx):
+    def _create_ctrls(self, num_txt: int, labels: list, pos_idx: int) -> int:
+        """
+        Creates the StaticText and TextCtrl objects.
+
+        :param int num_txt: Number of objects.
+        :param list labels: The lables for the objects.
+        :param int pos_int: The starting GridBagSizer vertical position.
+        :returns: The next vertical position.
+        :rtype: int
+        """
         category = make_name(labels[0])
 
         for num in range(num_txt):
@@ -548,28 +598,57 @@ class MutuallyExclusiveWidgets:
             else:
                 tc.SetBackgroundColour(self.w_bg_color)   # Cream
 
-            tc.SetForegroundColour(self.w_fg_color)
-            tc.SetMinSize([self.tc_width, 26])
+            tc.SetForegroundColour(self.w_fg_color)       # Dark Blue
+            tc.SetMinSize((self.tc_width, 26))
             tc.financial = False if style == 0 else True
             tc.category = category
 
             if tc.financial:
                 if category == 'expenses':
                     tc.Bind(wx.EVT_TEXT, self.on_expense_changed)
-                    self._EXPENSES_CTRLS.append(tc)
+                    self.expenses_ctrls = tc
                 else:
                     tc.Bind(wx.EVT_TEXT, self.set_dirty_flag)
 
             self.gbs.Add(tc, (pos_idx, 1), (1, 1),
                          wx.ALIGN_CENTER_VERTICAL | wx.LEFT, 6)
-            tc_list.append(tc)
+            self.textctrls = tc
             pos_idx += 1
 
         return pos_idx
 
-    def on_checkbox_selected_wrapper(self, category_name):
-        cb_list = self._CHECKBOXES[category_name]
-        tc_list = self._TEXTCTRLES[category_name]
+    def on_expense_changed(self, event) -> None:
+        """
+        Convert the expense balance value to a Decimal.
+
+        :param event: The event object.
+        """
+        if not self.initializing:
+            self.dirty = True
+
+        total = Decimal("0")
+
+        for ctrl in self.expenses_ctrls:
+            value = ctrl.GetValue().strip()
+
+            if value:
+                total += Decimal(value)
+
+        self.balance_ctrl.SetValue(f"{total:.2f}")
+        event.Skip()
+
+    def on_checkbox_selected_wrapper(self, category_name: str):
+        """
+        Set to True a ColorCheckBox to editable and it's value to True
+        and a TextCtrl to not editable and value to an empty string and
+        the color.
+
+        :param str category_name: The name of the category.
+        :returns: The event function.
+        """
+        # The next two lines must be here and not in the function below.
+        cb_list = self.checkboxes
+        tc_list = self.textctrls
 
         def on_checkbox_selected(event):
             selected_cb = event.GetEventObject()
@@ -587,9 +666,16 @@ class MutuallyExclusiveWidgets:
 
         return on_checkbox_selected
 
-    def on_text_focus_wrapper(self, category_name):
-        cb_list = self._CHECKBOXES[category_name]
-        tc_list = self._TEXTCTRLES[category_name]
+    def on_text_focus_wrapper(self, category_name: str):
+        """
+        Disables all ColorCheckBox and TextCtrl objects.
+
+        :param str category_name: The name of the category.
+        :returns: The event function.
+        """
+        # The next two lines must be here and not in the function below.
+        cb_list = self.checkboxes
+        tc_list = self.textctrls
 
         def on_text_focus(event):
             selected_tc = event.GetEventObject()
@@ -597,15 +683,15 @@ class MutuallyExclusiveWidgets:
             # Disable all checkboxes
             for cb in cb_list:
                 if category_name[0] != '!' and cb.IsEditable():
-                    cb.SetValue(False)
                     cb.Enable(False)
+                    cb.SetValue(False)
 
             # Disable all TextCtrls except the selected one.
             for tc in tc_list:
                 if tc.IsEditable():
                     if tc == selected_tc:
-                        tc.SetBackgroundColour(self.w_bg_color)
                         tc.Enable(True)
+                        tc.SetBackgroundColour(self.w_bg_color)
                     else:
                         tc.Enable(False)
                         tc.SetBackgroundColour(self.w1_bg_color)
@@ -616,9 +702,14 @@ class MutuallyExclusiveWidgets:
 
         return on_text_focus
 
-    def reset_inputs_wrapper(self, category_name):
-        cb_list = self._CHECKBOXES[category_name]
-        tc_list = self._TEXTCTRLES[category_name]
+    def reset_inputs_wrapper(self):
+        """
+        Resets both the ColorCheckBox and TextCtrl objects.
+
+        :returns: The event function.
+        """
+        cb_list = self.checkboxes
+        tc_list = self.textctrls
 
         def reset_inputs(event):
             for cb in cb_list:
@@ -634,12 +725,24 @@ class MutuallyExclusiveWidgets:
 
         return reset_inputs
 
-    def is_valid_label(self, s, chars, regex):
-        if re.match(rf'^[{chars}]?[{regex}]+$', s):
-            return all(c not in s[1:] for c in chars)
+    def is_valid_label(self, label: str, chars: str, regex: str) -> bool:
+        """
+        Validate the label based on it beeing for a category or a widget.
+
+        .. note::
+
+           Category first char: '!$&'
+           Category allowed char regex: "áí'a-z_"
+           Widget first char: '*@%'
+           Widget allowed char regex: "áí'a-zA-Z-:/() "
+
+        :param str label: The label being validated.
+        :param str chars: The characters permitted in the label.
+        :param str regex: The regular expression used to validate the label.
+        :returns: True if the label is valid or False if not valid.
+        :rtype: bool
+        """
+        if re.match(rf'^[{chars}]?[{regex}]+$', label):
+            return all(c not in label[1:] for c in chars)
 
         return False
-
-    @property
-    def expenses_ctrls(self):
-        return self._EXPENSES_CTRLS

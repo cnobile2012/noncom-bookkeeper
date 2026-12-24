@@ -11,7 +11,7 @@ import badidatetime
 
 from src.config import Settings
 from src.utilities import StoreObjects
-from src.custom_widgits import ordered_month
+from src.custom_widgets import ordered_month
 
 from . import LOGFILE_NAME, check_flag
 from .base_database_test import BaseAsyncTests

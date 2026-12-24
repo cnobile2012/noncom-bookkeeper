@@ -9,7 +9,7 @@ import wx
 
 from src.config import Settings
 from src.settings import FiscalSettings, Paths
-from src.custom_widgits import EVT_COLOR_CHECKBOX
+from src.custom_widgets import EVT_COLOR_CHECKBOX
 
 from . import FakeFrame, FakePanel, check_flag
 from .base_database_test import BaseAsyncTests

@@ -7,7 +7,7 @@ __docformat__ = "restructuredtext en"
 import wx
 
 from .config import Settings
-from .custom_widgits import ColorCheckBox, EVT_COLOR_CHECKBOX
+from .custom_widgets import ColorCheckBox, EVT_COLOR_CHECKBOX
 
 
 class FiscalSettings(wx.Panel):

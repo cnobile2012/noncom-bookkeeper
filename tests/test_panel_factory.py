@@ -82,7 +82,7 @@ class TestPanelFactory(BaseAsyncTests):
         log.info(start)
         err_msg0 = ("Critical error, cannot start application please contact "
                     "the developer for help, ")
-        panels = [('Invalid', 'invalid', False, 0),]
+        panels = [['Invalid', 'invalid', False, 0],]
 
         with patch.object(PanelFactory, 'panels', new_callable=PropertyMock,
                           return_value=panels):

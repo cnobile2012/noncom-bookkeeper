@@ -8,7 +8,7 @@ from io import StringIO
 
 from .config import TomlMetaData
 from .bases import find_dict
-from .custom_widgits import ordered_month
+from .custom_widgets import ordered_month
 from .utilities import StoreObjects
 
 
@@ -56,7 +56,7 @@ class PanelFactory(TomlMetaData):
 
         if panel == 'organization':
             klass.write("from src.bases import BaseGenerated\n")
-            klass.write("from src.custom_widgits import BadiDatePickerCtrl, "
+            klass.write("from src.custom_widgets import BadiDatePickerCtrl, "
                         "EVT_BADI_DATE_CHANGED\n")
             klass.write("from src.utilities import StoreObjects\n\n\n")
         elif panel == 'budget':
@@ -65,12 +65,12 @@ class PanelFactory(TomlMetaData):
         elif panel == 'monthly':
             klass.write("from src.bases import BaseGenerated\n")
             klass.write("from src.utilities import StoreObjects\n")
-            klass.write("from src.custom_widgits import FlatArrowButton, "
+            klass.write("from src.custom_widgets import FlatArrowButton, "
                         "EVT_FLAT_ARROW\n\n\n")
         elif panel == 'fiscal':
             klass.write("from src.bases import BaseGenerated\n")
             klass.write("from src.utilities import StoreObjects\n")
-            klass.write("from src.custom_widgits import ColorCheckBox, "
+            klass.write("from src.custom_widgets import ColorCheckBox, "
                         "EVT_COLOR_CHECKBOX\n\n\n")
 
         klass.write(f"class {class_name}(BaseGenerated):\n")

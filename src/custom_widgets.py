@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 #
-# src/custom_widgits.py
+# src/custom_widgets.py
 #
 __docformat__ = "restructuredtext en"
 

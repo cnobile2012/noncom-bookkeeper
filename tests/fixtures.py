@@ -10,7 +10,7 @@ import wx
 from collections import OrderedDict
 
 from src.bases import BaseGenerated
-from src.custom_widgits import (
+from src.custom_widgets import (
     ColorCheckBox, EVT_COLOR_CHECKBOX)
 from src.config import Settings, TomlPanelConfig, TomlAppConfig
 from src.bahai_database import Database

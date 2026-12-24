@@ -569,7 +569,7 @@ class DataPreperation:
 
         try:
             location = geolocator.geocode(address)
-        except exc.GeocoderError as e:  # pragma: no cover
+        except exc.GeocoderServiceError as e:  # pragma: no cover
             error = f"Could not get information on {address}"
             self._log.error(error + ", %s", e)
         else:

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 #
-# tests/test_custom_widgits.py
+# tests/test_custom_widgets.py
 #
 __docformat__ = "restructuredtext en"
 
@@ -10,7 +10,7 @@ import wx
 from unittest.mock import patch, MagicMock, ANY
 from badidatetime import date, MONTHNAMES
 
-from src.custom_widgits import (
+from src.custom_widgets import (
     ordered_month, CustomTextCtrl, EVT_BADI_DATE_CHANGED, BadiDateChangedEvent,
     BadiCalendarPopup, BadiDatePickerCtrl, EVT_COLOR_CHECKBOX, ColorCheckBox,
     EVT_FLAT_ARROW, FlatArrowClickEvent, FlatArrowButton)
@@ -566,7 +566,7 @@ class TestBadiDatePickerCtrl(unittest.TestCase):
         event = MagicMock()
         fake_screen_pos = wx.Point(100, 200)
 
-        with (patch('src.custom_widgits.BadiCalendarPopup') as mock_popup_cls,
+        with (patch('src.custom_widgets.BadiCalendarPopup') as mock_popup_cls,
               patch.object(self.widget, 'ClientToScreen',
                            return_value=fake_screen_pos) as mock_c2s):
             mock_popup = mock_popup_cls.return_value
@@ -591,7 +591,7 @@ class TestBadiDatePickerCtrl(unittest.TestCase):
         event = MagicMock()
         fake_screen_pos = wx.Point(100, 200)
 
-        with (patch('src.custom_widgits.BadiCalendarPopup') as mock_popup_cls,
+        with (patch('src.custom_widgets.BadiCalendarPopup') as mock_popup_cls,
               patch.object(self.widget, 'ClientToScreen',
                            return_value=fake_screen_pos) as mock_c2s):
             mock_popup = mock_popup_cls.return_value

@@ -903,6 +903,10 @@ class TomlCreatePanel(BaseSystemData):
         self.__changes = changes
 
     @property
+    def panel_meta_data(self):
+        return self.panel_config.get('meta', {}).get('panels')
+
+    @property
     def all_field_names(self):
         """
         Get all field names.
@@ -948,9 +952,20 @@ class TomlCreatePanel(BaseSystemData):
 
         return items
 
-    @property
-    def panel_meta_data(self):
-        return self.panel_config.get('meta', {}).get('panels')
+    def category_titles(self, search: str='expenses') -> list:
+        fields = []
+        has_cat = False
+
+        for key in self.field_names_by_category.keys():
+            field = make_name(key)
+
+            if search == field:
+                has_cat = True
+
+            if has_cat and not field.endswith(':') and field != search:
+                fields.append(field)
+
+        return fields
 
     def _has_change_file(self, fullpath: str) -> bool:
         """
@@ -985,14 +1000,14 @@ class TomlCreatePanel(BaseSystemData):
 
         self.current_panel = current
 
-    def add_widgets(self, name: str, key_num: int=None) -> None:
+    def add_widgets(self, label: str, key_num: int=None) -> None:
         """
         Add the named StaticText and its companion the TextCtrl to the end
         of the current panel's section in the Toml file. If `key_num` is
         provided the `key_num is the x coordinate and 0 will be the y
         continent.
 
-        :param str name: The value name of the StaticText widget.
+        :param str label: The value label of the StaticText widget.
         :param int key_num: The key number to use.
         """
         assert self.current_panel, "Programming error: Current panel not set."
@@ -1004,7 +1019,7 @@ class TomlCreatePanel(BaseSystemData):
         wdgt_tbl = self.changes[self.panel_name].setdefault('widgets', {})
         wdgt_tbl[key] = [
             'StaticText', 'w_fg_color_1',
-            {'args': ['self', 'ID_ANY', name],
+            {'args': ['self', 'ID_ANY', label],
              'min': [-1, -1],
              'add': [0, 'ALIGN_BOTTOM | LEFT | RIGHT | TOP', 6],
              'pos': [0],
@@ -1021,7 +1036,7 @@ class TomlCreatePanel(BaseSystemData):
              'financial': True,
              'mandatory': False,
              'added': True}]
-        self.last_changed = (name, key_num, 'add')
+        self.last_changed = (label, key_num, 'add')
 
     def hide_widget(self, label: str, *, undo: bool=False) -> None:
         """
@@ -1062,7 +1077,7 @@ class TomlCreatePanel(BaseSystemData):
         Rename the field in the TOML doc.
 
         :param str old_label: The field to rename.
-        :param str new_label: The new name for the field.
+        :param str new_label: The new label for the field.
         """
         def check_pos(inner, old_label):
             if len(inner['pos']) > 1:
@@ -1207,7 +1222,7 @@ class TomlCreatePanel(BaseSystemData):
 
     def cancel_updated_panel(self):
         """
-        Cancel the update by seting the current panel to None.
+        Cancel the update by setting the current panel to None.
         """
         self.current_panel = None
         self.changes = None

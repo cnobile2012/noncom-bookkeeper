@@ -14,7 +14,7 @@ import badidatetime
 from .utilities import make_name, AsyncEventLoop
 
 from .config import TomlMetaData, TomlCreatePanel
-from .custom_widgits import ordered_month
+from .custom_widgets import ordered_month
 from .ledger_transaction import LedgerTransaction
 
 
@@ -314,7 +314,7 @@ class PopulateCollect(AsyncEventLoop):
                 ('TextCtrl', '', <wx._core.TextCtrl>)],
                [('StaticText', 'start_of_fiscal_year', <wx._core.StaticText>),
                 ('BadiDatePickerCtrl', '',
-                 <src.custom_widgits.BadiDatePickerCtrl>)],
+                 <src.custom_widgets.BadiDatePickerCtrl>)],
                [('StaticText', 'location_city_name', <wx._core.StaticText>),
                 ('TextCtrl', '', <wx._core.TextCtrl>)],
                [('ComboBox', 'fiscal_year_choice', <wx._core.ComboBox>), None]

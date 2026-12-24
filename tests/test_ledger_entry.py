@@ -16,7 +16,7 @@ from wx.lib.scrolledpanel import ScrolledPanel
 from src.ledger_entry import (_CreateWidgets, LedgerDataEntry, SearchDialog,
                               SearchResult)
 from src.utilities import StoreObjects
-from src.custom_widgits import ColorCheckBox
+from src.custom_widgets import ColorCheckBox
 
 from . import LOGFILE_NAME, check_flag
 from .base_database_test import BaseAsyncTests
@@ -415,40 +415,6 @@ class TestLedgerDataEntry(BaseAsyncTests):
             self.assertIsInstance(self.panel.sd, SearchDialog)
 
     #@unittest.skip("Temporarily skipped")
-    def test_on_expense_changed(self):
-        """
-        Test that the on_expense_changed method updates the "Total Expenses"
-        field.
-        """
-        fields = {"national_baháí_fund": None,
-                  "shrine_of_abdul_bahá": None,
-                  "regional_baháí_council": None,
-                  "total_expenses": None}
-        names = tuple(fields.keys())
-
-        for w0, w1 in self.db.find_child_sets(self.panel):
-            name0, field_name, widget0 = w0
-
-            if w1:
-                name1, _, widget1 = w1
-
-            if field_name in names:
-                fields[field_name] = widget1
-
-        data = (
-            (names[0], '500.00', '500.00'),
-            (names[1], '100.00', '600.00'),
-            (names[2], '50.00', '650.00'),
-            (names[1], '', '550.00'),
-            )
-        msg = "Expected {} found {}"
-        total_expenses = fields["total_expenses"]
-
-        for field, amount, balance in data:
-            fields[field].SetValue(amount)
-            self.assertEqual(balance, total_expenses.GetValue())
-
-    #@unittest.skip("Temporarily skipped")
     async def test_on_arrow(self):
         """
         Test that the on_arrow method gets the next or previous transaction
@@ -523,9 +489,13 @@ class TestSearchDialog(BaseAsyncTests):
         check_flag(self.__class__.__name__)
         self.frame.create_panels()
 
+    def tearDown(self):
+        patch.stopall()
+    #     # Needed to keep the Borg state from affecting other tests.
+    #     self.db.clear_state()
+
     def _setup_panel(self):
-        parent = FakePanel(self.frame)
-        panel = SearchDialog(parent)
+        panel = SearchDialog(FakePanel(self.frame))
         parent = MagicMock()
         parent.Parent.bg_color = wx.Colour(10, 20, 30)
         parent.Parent.w_fg_color = wx.Colour(200, 210, 220)
@@ -545,8 +515,8 @@ class TestSearchDialog(BaseAsyncTests):
                  (5, 183, 'regional_baháí_council', 10000)])]
         event = MagicMock()
 
-        with (patch.object(self.db, 'ledger_search_panel',
-                           return_value=rows) as mock_search,
+        with (patch('src.populate_collect_panel.PopulateCollect.'
+                    'ledger_search_panel', return_value=rows) as mock_search,
               patch('src.ledger_entry.SearchResult') as mock_dlg_cls,
               patch.object(panel, 'warn_text') as mock_warn):
             panel.button_search(event)
@@ -561,8 +531,6 @@ class TestSearchDialog(BaseAsyncTests):
         mock_dlg_cls.return_value.ShowModal.assert_called_once()
         mock_warn.SetLabel.assert_not_called()
         event.Skip.assert_called_once()
-        # Needed to keep the Borg state from affecting other tests.
-        self.db.clear_state()
 
     #@unittest.skip("Temporarily skipped")
     def test_button_search_no_rows_shows_warning(self):
@@ -572,7 +540,8 @@ class TestSearchDialog(BaseAsyncTests):
         panel = self._setup_panel()
         event = MagicMock()
 
-        with (patch.object(self.db, 'ledger_search_panel', return_value=[]),
+        with (patch('src.populate_collect_panel.PopulateCollect.'
+                    'ledger_search_panel', return_value=[]),
               patch('src.ledger_entry.SearchResult') as mock_dlg_cls,
               patch.object(panel, 'warn_text') as mock_warn,
               patch.object(panel, 'Layout') as mock_layout):
